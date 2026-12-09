@@ -194,3 +194,18 @@ for label, subset in [
 ]:
     m, w3, w10, b = score(lambda p: model_v5(p, 0.18, 1.2), subset)
     print(f"{label:16s} n={len(subset):3d} med={m:.3f} w3={w3*100:.0f}% w10={w10*100:.0f}% bias={b:.2f}")
+
+# --- revision round 4 (launch-radar-4): coordinate descent on the shipped TS model ---
+# The shipped constants (lib/model.ts) were re-tuned by coordinate descent on the
+# leave-one-out median |log10 error| of the exact TS arithmetic (winsor 0.01-2.5,
+# size clips, category-median age fallback), then checked on both slug-hash
+# halves. Result: peer_shrink_k 12->10, peer_level 1.2->1.4, size_beta
+# 0.22->0.25, growth_weight 0.55->0.75, maturity_mid 540->450, maturity_floor
+# 0.55->0.40, breadth 0.03->0.05, size_clip_lo 0.35->0.25.
+# LOO median |log10 err| 0.567 -> 0.534, within-3x 39.5% -> 42.9%; both
+# slug-hash halves improved (even 0.531->0.513, odd 0.670->0.632). A geometric-
+# mean peer variant and a ridge log-log regression with category dummies were
+# also fitted leave-one-out and lost (0.537 / 0.542 at best), so the median-peer
+# form ships. The TS backtest in lib/model.ts recomputes the shipped numbers;
+# the odds model (logistic, two held-out tests, per-term ablation) also lives
+# in lib/model.ts and is reported on the dashboard's Method tab.

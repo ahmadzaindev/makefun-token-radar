@@ -83,6 +83,19 @@ for f in shots:
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         w, h = struct.unpack(">II", data[16:24])
         whole = data.rstrip().endswith(b"IEND\xaeB`\x82") or b"IEND" in data[-16:]
+    elif data[:2] == b"\xff\xd8":
+        w = h = 0
+        whole = data.rstrip().endswith(b"\xff\xd9")
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                break
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack(">HH", data[i + 5:i + 9])
+                break
+            seg = struct.unpack(">H", data[i + 2:i + 4])[0]
+            i += 2 + seg
     else:
         w = h = 0
         whole = False
