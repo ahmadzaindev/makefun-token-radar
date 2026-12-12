@@ -89,7 +89,7 @@ writeFileSync(
 
 process.stdout.write(
   `launch radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} watchlist, ` +
-    `${board.length} board rows (${radar.early_size} early, ${radar.product_size} product-flagged), ` +
+    `${board.length} board rows (${radar.main_size} main, ${radar.early_size} early finds), ` +
     `${radar.live_size} live calibration rows\n` +
     `launch radar: backtest n=${radar.backtest.n} median|log10 err|=${radar.backtest.median_log10_error} ` +
     `within3x=${radar.backtest.within_3x} (flat 0.25x: ${radar.backtest.flat_median_log10_error}/${radar.backtest.flat_within_3x})\n` +

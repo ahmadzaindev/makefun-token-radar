@@ -209,3 +209,24 @@ for label, subset in [
 # form ships. The TS backtest in lib/model.ts recomputes the shipped numbers;
 # the odds model (logistic, two held-out tests, per-term ablation) also lives
 # in lib/model.ts and is reported on the dashboard's Method tab.
+
+# --- revision round 5 (launch-radar-5): Huber size curve + clean odds universe
+# Value: log10(mcap/1e8) = a + b*log10(tvl/1e8) + shrunk category intercepts,
+# Huber IRLS (delta 0.1, ridge lambda 0.5, category lambda 2.0). Greedy term
+# selection in lib/model.ts keeps a candidate (peer multiple / growth / log
+# age / chains) only if it improves BOTH leave-one-out and walk-forward
+# median |log10 error|: chains kept (LOO 0.546 -> 0.512, WF 0.397 -> 0.396);
+# peer multiple, growth and log age rejected (each worsens walk-forward).
+# Shipped: LOO 0.512 (median miss x3.25, within-3x 43.7%), WF 0.396 (x2.49),
+# category-shuffled placebo 0.522, slope b = 0.469. This beats launch-radar-4
+# on the same tests (LOO 0.534, WF 0.574). A richer spec (peer+growth+chains)
+# reached LOO 0.493 but worsened walk-forward to 0.401, so the selection
+# rule rejected it; that trade is printed on the dashboard, not hidden.
+# Odds: universe widened to the 516 clean rows (198 main-board pre-token
+# negatives + 318 eligible token-record positives; exchanges, wrapped/staked
+# products and versioned pools excluded from both sides). Greedy selection
+# over 12 features (incl. log-TVL squared and clock age, both rejected on
+# walk-forward Brier) ships AUC 0.838 / Brier 0.158 in 10-fold CV and
+# AUC 0.694 / Brier 0.205 walk-forward, vs 0.785 / 0.166 and 0.635 on the
+# old 371-row universe. Board: 198 main (watchlist rule, no floor) + 54
+# early-finds infrastructure rows; lanes sum to 758.
