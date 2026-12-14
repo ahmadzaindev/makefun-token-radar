@@ -230,3 +230,15 @@ for label, subset in [
 # AUC 0.694 / Brier 0.205 walk-forward, vs 0.785 / 0.166 and 0.635 on the
 # old 371-row universe. Board: 198 main (watchlist rule, no floor) + 54
 # early-finds infrastructure rows; lanes sum to 758.
+#
+# --- revision round 6 (launch-radar-6): odds interaction term
+# Value model unchanged (a fine Huber/ridge grid, L1/quantile losses, extra
+# terms and a peer-median ensemble all failed to improve BOTH value tests).
+# Odds: one new candidate, log TVL x leave-one-out category token rate,
+# added to the greedy pool; selection kept it (deltas +0.0003 CV Brier,
+# +0.0005 walk-forward Brier against the selected model). All four odds
+# metrics improved over v5 on the same splits: CV AUC 0.8377 -> 0.8385,
+# CV Brier 0.1579 -> 0.1576, walk-forward AUC 0.6939 -> 0.6970,
+# walk-forward Brier 0.2051 -> 0.2046. Age-squared also helped alone but
+# greedy then swapped it in for age_years and walk-forward Brier worsened
+# to 0.2116, so it stays out of the pool.

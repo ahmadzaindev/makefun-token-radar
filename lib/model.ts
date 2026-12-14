@@ -29,8 +29,10 @@
 //                  and versioned pools excluded from both sides. Features:
 //                  log TVL and its square, 7-day growth, age and log
 //                  ("clock") age, chain reach, the category's leave-one-out
-//                  token rate, young/old flags and a product-infrastructure
-//                  flag. A term is kept only if dropping it worsens the
+//                  token rate, young/old flags, a product-infrastructure
+//                  flag, and log TVL interacted with the category token
+//                  rate (size counts for more where peers mostly launched).
+//                  A term is kept only if dropping it worsens the
 //                  Brier score on BOTH held-out tests (10-fold
 //                  cross-validation and the walk-forward split); the
 //                  selection runs in this file, so the dashboard reports the
@@ -69,7 +71,7 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-export const MODEL_VERSION = 'launch-radar-5';
+export const MODEL_VERSION = 'launch-radar-6';
 
 /** Huber value-curve constants: robust threshold and ridge shrinkage. */
 export const VALUE = {
@@ -657,7 +659,7 @@ export function confidence(p: SnapshotProtocol, s: ScoreParts): number {
 export const ODDS_FEATURES = [
   'log_tvl', 'log_tvl_sq', 'growth_tanh', 'growth_missing', 'age_years',
   'clock_age', 'age_missing', 'chains', 'cat_token_rate', 'young', 'old',
-  'product_infra',
+  'product_infra', 'tvl_x_cat_rate',
 ] as const;
 export type OddsFeature = (typeof ODDS_FEATURES)[number];
 
@@ -724,6 +726,7 @@ function catRateTable(pool: SnapshotProtocol[]): CatRateTable {
 function oddsFeatures(p: SnapshotProtocol, asOf: string, table: CatRateTable): number[] {
   const age = ageDays(asOf, p.listed_at);
   const lt = Math.log10(p.tvl_usd / 1e8);
+  const catRate = table.rate(p);
   return [
     lt,
     lt * lt,
@@ -733,10 +736,14 @@ function oddsFeatures(p: SnapshotProtocol, asOf: string, table: CatRateTable): n
     Math.log10(((age ?? 365) + 30) / 395),
     age === null ? 1 : 0,
     Math.min(Math.max(p.chains.length - 1, 0), 5),
-    table.rate(p),
+    catRate,
     age !== null && age < 180 ? 1 : 0,
     age !== null && age > 1095 ? 1 : 0,
     productTier(p) === 'infra' ? 1 : 0,
+    // Size means more in a category whose protocols mostly launched: the
+    // interaction lets a large protocol in a token-heavy category outrank
+    // the same size in a category that rarely issues one.
+    lt * catRate,
   ];
 }
 
